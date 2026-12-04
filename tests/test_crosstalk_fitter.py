@@ -44,26 +44,32 @@ def test_two_qubit_lindblad_srb_alphas_match_analytical() -> None:
     assert np.allclose(fast, (exact_ia, exact_ib, exact_sa, exact_sb), atol=1e-12)
 
 
-def test_analytic_srb_alphas_match_mesolve_over_rb_regime() -> None:
+@pytest.mark.parametrize(
+    "t1_a,t2_a,t1_b,t2_b",
+    [(80.0, 60.0, 75.0, 55.0), (120.0, 80.0, 40.0, 35.0)],
+)
+@pytest.mark.parametrize("f_zz", [0.0, 0.15, 0.30, 0.50])
+@pytest.mark.parametrize("t_ns", [20.0, 40.0, 60.0])
+def test_analytic_srb_alphas_match_mesolve_grid(
+    t1_a: float,
+    t2_a: float,
+    t1_b: float,
+    t2_b: float,
+    f_zz: float,
+    t_ns: float,
+) -> None:
     """The fast alpha path stays within 1e-5 of mesolve in the RB regime."""
-    rng = np.random.default_rng(42)
-    worst = 0.0
-    for _ in range(25):
-        t1_a = rng.uniform(40.0, 120.0)
-        t2_a = min(rng.uniform(30.0, 100.0), 2.0 * t1_a)
-        t1_b = rng.uniform(40.0, 120.0)
-        t2_b = min(rng.uniform(30.0, 100.0), 2.0 * t1_b)
-        f_zz = rng.uniform(0.0, 0.5)
-        t_cliff = rng.uniform(0.02, 0.06)
-        params = TwoQubitParams(
-            qubit0=SingleQubitParams(freq_mhz=0.0, t1_us=t1_a, t2_us=t2_a),
-            qubit1=SingleQubitParams(freq_mhz=0.0, t1_us=t1_b, t2_us=t2_b),
-            zz_coupling_mhz=f_zz,
-        )
-        ref = lindblad_two_qubit_srb_alphas(params, t_cliff, method="mesolve")
-        fast = lindblad_two_qubit_srb_alphas(params, t_cliff, method="analytic")
-        worst = max(worst, max(abs(a - b) for a, b in zip(ref, fast)))
-    assert worst < 1e-5
+    params = TwoQubitParams(
+        qubit0=SingleQubitParams(freq_mhz=0.0, t1_us=t1_a, t2_us=t2_a),
+        qubit1=SingleQubitParams(freq_mhz=0.0, t1_us=t1_b, t2_us=t2_b),
+        zz_coupling_mhz=f_zz,
+    )
+    t_cliff = t_ns * 1e-3
+    ref = lindblad_two_qubit_srb_alphas(params, t_cliff, method="mesolve")
+    fast = lindblad_two_qubit_srb_alphas(params, t_cliff, method="analytic")
+    # The analytic path is a leading-order approximation: the residual against
+    # the converged mesolve grows with f_zz and the Clifford duration.
+    assert np.allclose(fast, ref, atol=1e-5, rtol=0.0)
 
 
 def test_fit_crosstalk_recovers_synthetic_zz_coupling() -> None:

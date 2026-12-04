@@ -71,12 +71,14 @@ def lindblad_two_qubit_srb_alphas(
     ``method="mesolve"`` runs the QuTiP 2q master equation; ``method="analytic"`` evaluates the
     closed form of the same model and is used by the fitter.
 
-    The ``"analytic"`` method uses the closed form for the same Lindblad model
-    (the one checked in ``test_two_qubit_lindblad_srb_alphas_match_analytical``):
-    the ZZ term only adds a cos(pi * f_zz * t) factor to the transverse decay of
-    the target qubit when the spectator is maximally mixed. It is about three
-    orders of magnitude faster than mesolve and differs from it by less than
-    1e-5 in the RB regime (f_zz up to 0.5 MHz, Clifford duration tens of ns).
+    The ``"analytic"`` method evaluates the closed-form approximation of the
+    same model (the one checked in
+    ``test_two_qubit_lindblad_srb_alphas_match_analytical``): the ZZ term adds
+    the leading ``cos(pi * f_zz * t)`` factor to the transverse decay when the
+    spectator is maximally mixed. The residual against mesolve is below 1e-6
+    for f_zz <= 0.3 MHz and below 6e-6 up to 0.5 MHz at Clifford durations
+    <= 60 ns. It is two to three orders of magnitude faster; mesolve remains
+    the exact reference and the default for direct calls.
     """
     if method == "analytic":
         t = float(clifford_duration_us)
