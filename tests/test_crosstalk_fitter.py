@@ -117,6 +117,7 @@ def test_fit_crosstalk_recovers_synthetic_zz_coupling() -> None:
         clifford_duration_us=t_cliff,
         mode="fit_zz",
         zz_init_mhz=0.10,
+        alpha_method="analytic",
     )
 
     assert fit.success
@@ -158,6 +159,7 @@ def test_zero_crosstalk_returns_near_zero_zz() -> None:
         t2_b_us=60.0,
         clifford_duration_us=0.04,
         mode="fit_zz",
+        alpha_method="analytic",
     )
 
     assert fit.success

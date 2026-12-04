@@ -217,9 +217,14 @@ def fit_crosstalk_to_srb(
     clifford_duration_us: float,
     mode: CrosstalkFitMode = "fit_zz",
     zz_init_mhz: float = 0.2,
-    alpha_method: Literal["mesolve", "analytic"] = "analytic",
+    alpha_method: Literal["mesolve", "analytic"] = "mesolve",
 ) -> CrosstalkFitResult:
-    """Jointly fit local residual errors and static ZZ coupling (MHz) to SRB curves."""
+    """Jointly fit local residual errors and static ZZ coupling (MHz) to SRB curves.
+
+    ``alpha_method="analytic"`` uses the fast approximation in the fitter's
+    inner loop and is intended for wide parameter sweeps; the default keeps the
+    exact mesolve path so existing results are unchanged.
+    """
     m = np.asarray(lengths, dtype=float)
     y_ia, s_ia = np.asarray(p0_iso_a, dtype=float), np.maximum(np.asarray(p0_iso_a_std, dtype=float), 1e-6)
     y_ib, s_ib = np.asarray(p0_iso_b, dtype=float), np.maximum(np.asarray(p0_iso_b_std, dtype=float), 1e-6)
