@@ -39,6 +39,32 @@ def test_two_qubit_lindblad_srb_alphas_match_analytical() -> None:
     assert abs(a_sb - exact_sb) < 1e-6
     assert a_sa < a_ia and a_sb < a_ib
 
+    # The analytic path used by the fitter is the same closed form.
+    fast = lindblad_two_qubit_srb_alphas(params, t_cliff, method="analytic")
+    assert np.allclose(fast, (exact_ia, exact_ib, exact_sa, exact_sb), atol=1e-12)
+
+
+def test_analytic_srb_alphas_match_mesolve_over_rb_regime() -> None:
+    """The fast alpha path stays within 1e-5 of mesolve in the RB regime."""
+    rng = np.random.default_rng(42)
+    worst = 0.0
+    for _ in range(25):
+        t1_a = rng.uniform(40.0, 120.0)
+        t2_a = min(rng.uniform(30.0, 100.0), 2.0 * t1_a)
+        t1_b = rng.uniform(40.0, 120.0)
+        t2_b = min(rng.uniform(30.0, 100.0), 2.0 * t1_b)
+        f_zz = rng.uniform(0.0, 0.5)
+        t_cliff = rng.uniform(0.02, 0.06)
+        params = TwoQubitParams(
+            qubit0=SingleQubitParams(freq_mhz=0.0, t1_us=t1_a, t2_us=t2_a),
+            qubit1=SingleQubitParams(freq_mhz=0.0, t1_us=t1_b, t2_us=t2_b),
+            zz_coupling_mhz=f_zz,
+        )
+        ref = lindblad_two_qubit_srb_alphas(params, t_cliff, method="mesolve")
+        fast = lindblad_two_qubit_srb_alphas(params, t_cliff, method="analytic")
+        worst = max(worst, max(abs(a - b) for a, b in zip(ref, fast)))
+    assert worst < 1e-5
+
 
 def test_fit_crosstalk_recovers_synthetic_zz_coupling() -> None:
     """Verify fit_crosstalk_to_srb accurately recovers injected f_ZZ and local errors."""
